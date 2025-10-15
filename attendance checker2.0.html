@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Attendance Tracker</title>
+  <style>
+    /* Existing styles remain unchanged */
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f9fafb;
+      padding: 30px 20px;
+      text-align: center;
+      color: #222;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      font-weight: 600;
+      font-size: 28px;
+    }
+
+    /* ✅ Welcome Modal Styles */
+    #welcomeModal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+
+    #welcomeBox {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      width: 90%;
+      max-width: 400px;
+    }
+
+    #welcomeBox h2 {
+      margin-bottom: 20px;
+    }
+
+    #welcomeBox button {
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #welcomeBox button:first-of-type {
+      background-color: #6c757d;
+      color: white;
+    }
+
+    #welcomeBox button:last-of-type {
+      background-color: #007bff;
+      color: white;
+    }
+
+    /* Existing styles continue below (unchanged) */
+    #sectionSelector { margin-bottom: 30px; padding: 10px; font-size: 16px; }
+    #adminLoginBtn, #logoutBtn { position: fixed; top: 20px; right: 20px; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; color: white; }
+    #adminLoginBtn { background-color: #007bff; }
+    #adminLoginBtn:hover { background-color: #0056b3; }
+    #logoutBtn { background-color: #dc3545; }
+    #logoutBtn:hover { background-color: #a7282e; }
+    #saveRecordBtn, #viewHistoryBtn { margin-top: 20px; padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+    #saveRecordBtn { background-color: #28a745; color: white; }
+    #saveRecordBtn:hover { background-color: #1e7e34; }
+    #viewHistoryBtn { background-color: #6c757d; color: white; margin-left: 10px; }
+    #viewHistoryBtn:hover { background-color: #545b62; }
+    #container { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 960px; margin: 0 auto; }
+    .card { background-color: #fff; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); padding: 18px 15px; width: 180px; display: flex; flex-direction: column; align-items: center; user-select: none; }
+    .card:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+    .name { font-size: 18px; font-weight: 600; margin-bottom: 12px; text-transform: capitalize; }
+    .status { font-size: 16px; margin: 10px 0; font-weight: 600; width: 100%; text-align: center; padding: 6px 0; border-radius: 6px; transition: background-color 0.3s ease, color 0.3s ease; }
+    .present { background-color: #d1f2d8; color: #2d7a2d; border: 1.5px solid #2d7a2d; }
+    .absent { background-color: #f9d6d5; color: #a12f2f; border: 1.5px solid #a12f2f; }
+    .toggleButton { margin-top: auto; padding: 8px 14px; font-size: 14px; border: none; border-radius: 6px; background-color: #007bff; color: white; cursor: pointer; width: 100%; transition: background-color 0.3s ease; }
+    .toggleButton:hover { background-color: #0056b3; }
+    #historyModal { display: none; position: fixed; z-index: 999; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); padding-top: 60px; }
+    #historyContent { background-color: #fefefe; margin: 5% auto; padding: 20px; border-radius: 10px; max-width: 900px; max-height: 80vh; overflow-y: auto; text-align: left; }
+    .record-entry { padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 8px; background-color: #fff; position: relative; }
+    .record-entry ul { columns: 2; padding-left: 20px; margin: 0; }
+    .delete-btn { background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; position: absolute; right: 10px; top: 10px; font-size: 13px; }
+    .delete-btn:hover { background-color: #a7282e; }
+    #closeHistoryBtn { background: #dc3545; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; float: right; font-size: 14px; margin-bottom: 15px; }
+    #closeHistoryBtn:hover { background-color: #a7282e; }
+    #topLeftImageLink { position: fixed; top: 20px; left: 20px; z-index: 1200; display: block; width: 150px; height: 150px; }
+    #topLeftImageLink img { width: 50%; height: 50%; object-fit: contain; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: transform 0.2s ease; }
+  </style>
+</head>
+<body>
+
+<!-- ✅ Welcome Modal -->
+<div id="welcomeModal">
+  <div id="welcomeBox">
+    <h2>Welcome to the Attendance Tracker</h2>
+    <button onclick="enterAsViewer()">View Attendance</button>
+    <button onclick="adminLogin()">Login as Admin</button>
+  </div>
+</div>
+
+<a href="#" id="topLeftImageLink" title="BSHS Image">
+  <img src="bshs image.png" alt="BSHS Image" />
+</a>
+
+<h1>Attendance Tracker</h1>
+
+<select id="sectionSelector" onchange="onSectionChange()">
+  <option value="" disabled selected>Select Section</option>
+  <option value="ICT">ICT</option>
+  <option value="HUMSS">HUMSS</option>
+  <option value="ABM">ABM</option>
+  <option value="TVL">TVL</option>
+</select>
+
+<button id="adminLoginBtn" style="display:none;" onclick="adminLogin()">Admin Login</button>
+<button id="logoutBtn" style="display:none;" onclick="logout()">Logout</button>
+
+<button id="saveRecordBtn" style="display:none;" onclick="saveAttendanceRecord()">Save Attendance Record</button>
+<button id="viewHistoryBtn" style="display:none;" onclick="showHistory()">View History</button>
+
+<div id="container"></div>
+
+<div id="historyModal">
+  <div id="historyContent">
+    <button id="closeHistoryBtn" onclick="closeHistory()">Close</button>
+    <h2>Attendance History</h2>
+    <div id="recordsList"></div>
+  </div>
+</div>
+
+<script>
+  const studentsBySection = {
+    ICT: ["julian", "shan", "josh", "rafael", "rhaizen", "aaron", "kristine", "jhoalia", "rj", "lebron"],
+    HUMSS: ["maria", "kevin", "angel", "lucas", "faith", "james", "camille", "richard", "elena", "sophia"],
+    ABM: ["nico", "bea", "jacob", "sarah", "ron", "ivy", "zane", "mike", "chloe", "george"],
+    TVL: ["mark", "janine", "enzo", "rose", "sam", "toni", "leo", "gail", "franz", "maya"]
+  };
+
+  const container = document.getElementById('container');
+  const sectionSelector = document.getElementById('sectionSelector');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const adminLoginBtn = document.getElementById('adminLoginBtn');
+  const saveRecordBtn = document.getElementById('saveRecordBtn');
+  const viewHistoryBtn = document.getElementById('viewHistoryBtn');
+  const historyModal = document.getElementById('historyModal');
+  const recordsList = document.getElementById('recordsList');
+  const welcomeModal = document.getElementById('welcomeModal');
+
+  let userRole = localStorage.getItem("userRole") || "";
+  let selectedSection = localStorage.getItem("selectedSection") || "";
+
+  function onSectionChange() {
+    selectedSection = sectionSelector.value;
+    localStorage.setItem("selectedSection", selectedSection);
+    renderUI();
+  }
+
+  function getStatuses() {
+    const stored = localStorage.getItem(`attendanceStatuses_${selectedSection}`);
+    const defaults = {};
+    studentsBySection[selectedSection].forEach(name => defaults[name] = false);
+    return stored ? { ...defaults, ...JSON.parse(stored) } : defaults;
+  }
+
+  function saveStatuses(statuses) {
+    localStorage.setItem(`attendanceStatuses_${selectedSection}`, JSON.stringify(statuses));
+    localStorage.setItem('attendanceUpdate', Date.now());
+  }
+
+  function renderUI() {
+    if (!selectedSection) return;
+
+    sectionSelector.value = selectedSection;
+    container.innerHTML = "";
+
+    const names = studentsBySection[selectedSection];
+    const statuses = getStatuses();
+
+    if (userRole === "admin") {
+      adminLoginBtn.style.display = "none";
+      logoutBtn.style.display = "inline-block";
+      saveRecordBtn.style.display = "inline-block";
+      viewHistoryBtn.style.display = "inline-block";
+    } else if (userRole === "viewer") {
+      adminLoginBtn.style.display = "none";
+      logoutBtn.style.display = "inline-block";
+      saveRecordBtn.style.display = "none";
+      viewHistoryBtn.style.display = "inline-block";
+    } else {
+      adminLoginBtn.style.display = "inline-block";
+      logoutBtn.style.display = "none";
+      saveRecordBtn.style.display = "none";
+      viewHistoryBtn.style.display = "none";
+    }
+
+    names.forEach(name => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.id = `${name}-card`;
+
+      const statusDiv = `<div class="status ${statuses[name] ? 'present' : 'absent'}" id="${name}-status">${statuses[name] ? 'Present' : 'Absent'}</div>`;
+      const button = userRole === "admin"
+        ? `<button class="toggleButton" onclick="toggleStatus('${name}')">${statuses[name] ? 'Mark Absent' : 'Mark Present'}</button>`
+        : "";
+
+      card.innerHTML = `
+        <div class="name">${name.charAt(0).toUpperCase() + name.slice(1)}</div>
+        ${statusDiv}
+        ${button}
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function toggleStatus(name) {
+    const statuses = getStatuses();
+    statuses[name] = !statuses[name];
+    saveStatuses(statuses);
+    renderUI();
+  }
+
+  // ✅ Modified to close modal on successful login and set flag
+  function adminLogin() {
+    const password = prompt("Enter admin password:");
+    if (password === "ict12pass") {
+      localStorage.setItem("userRole", "admin");
+      localStorage.setItem("welcomePassed", "true"); // Set flag
+      userRole = "admin";
+      welcomeModal.style.display = "none";
+      renderUI();
+    } else if (password !== null) {
+      alert("Incorrect password.");
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem("userRole");
+    localStorage.removeItem("welcomePassed"); // Reset welcome on logout
+    location.reload();
+  }
+
+  function saveAttendanceRecord() {
+    if (!selectedSection) return;
+    const date = new Date().toLocaleDateString();
+    const time = new Date().toLocaleTimeString();
+    const timestamp = `${date} ${time}`;
+    const statuses = getStatuses();
+    const recordsKey = `attendanceRecords_${selectedSection}`;
+    const records = JSON.parse(localStorage.getItem(recordsKey)) || [];
+
+    records.push({ timestamp, data: { ...statuses } });
+    localStorage.setItem(recordsKey, JSON.stringify(records));
+    alert("Attendance record saved.");
+    showHistory();
+  }
+
+  function deleteRecord(index) {
+    const recordsKey = `attendanceRecords_${selectedSection}`;
+    const records = JSON.parse(localStorage.getItem(recordsKey)) || [];
+    if (confirm("Are you sure you want to delete this record?")) {
+      records.splice(index, 1);
+      localStorage.setItem(recordsKey, JSON.stringify(records));
+      renderRecords();
+    }
+  }
+
+  function renderRecords() {
+    if (!selectedSection) return;
+    const recordsKey = `attendanceRecords_${selectedSection}`;
+    const records = JSON.parse(localStorage.getItem(recordsKey)) || [];
+    recordsList.innerHTML = '';
+
+    if (records.length === 0) {
+      recordsList.innerHTML = '<p>No attendance records yet.</p>';
+      return;
+    }
+
+    records.slice().reverse().forEach((record, index, arr) => {
+      const actualIndex = arr.length - 1 - index;
+      const div = document.createElement('div');
+      div.className = 'record-entry';
+
+      let content = `<strong>${record.timestamp}</strong>`;
+
+      if (userRole === "admin") {
+        content += ` <button class="delete-btn" onclick="deleteRecord(${actualIndex})">Delete</button>`;
+      }
+
+      content += `<br/><ul>`;
+
+      for (const [name, present] of Object.entries(record.data)) {
+        const color = present ? 'green' : 'red';
+        content += `<li style="color:${color}">${name.charAt(0).toUpperCase() + name.slice(1)} - ${present ? 'Present' : 'Absent'}</li>`;
+      }
+      content += '</ul>';
+
+      div.innerHTML = content;
+      recordsList.appendChild(div);
+    });
+  }
+
+  function showHistory() {
+    if (!selectedSection) return;
+    renderRecords();
+    historyModal.style.display = "block";
+  }
+
+  function closeHistory() {
+    historyModal.style.display = "none";
+  }
+
+  // ✅ Added function for viewer entry with flag set
+  function enterAsViewer() {
+    userRole = "viewer";
+    localStorage.setItem("userRole", "viewer");
+    localStorage.setItem("welcomePassed", "true"); // Set flag
+    welcomeModal.style.display = "none";
+    renderUI();
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const welcomePassed = localStorage.getItem("welcomePassed");
+
+    if (!welcomePassed) {
+      welcomeModal.style.display = "flex";
+      adminLoginBtn.style.display = "none";
+      logoutBtn.style.display = "none";
+      saveRecordBtn.style.display = "none";
+      viewHistoryBtn.style.display = "none";
+    } else {
+      welcomeModal.style.display = "none";
+      if (!selectedSection) {
+        sectionSelector.value = "";
+      } else {
+        sectionSelector.value = selectedSection;
+      }
+      renderUI();
+    }
+  });
+
+</script>
+</body>
+</html>
